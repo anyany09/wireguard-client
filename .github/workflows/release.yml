@@ -1,0 +1,140 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-macos:
+    name: macOS (${{ matrix.target }})
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-apple-darwin
+            artifact: wg-client-macos-x86_64
+          - target: aarch64-apple-darwin
+            artifact: wg-client-macos-arm64
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - name: Build release binary
+        run: cargo build --release --target ${{ matrix.target }}
+      - name: Package .app bundle
+        run: |
+          APP="WireGuard Rust Client.app"
+          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+          cp "target/${{ matrix.target }}/release/wg-client" "$APP/Contents/MacOS/wg-client"
+          chmod +x "$APP/Contents/MacOS/wg-client"
+
+          ICONSET="/tmp/wg.iconset"
+          mkdir -p "$ICONSET"
+          for s in 16 32 128 256 512; do
+            sips -z $s $s assets/icon_512.png --out "$ICONSET/icon_${s}x${s}.png" >/dev/null
+            s2=$((s * 2))
+            if [ $s2 -le 512 ]; then
+              sips -z $s2 $s2 assets/icon_512.png --out "$ICONSET/icon_${s}x${s}@2x.png" >/dev/null
+            fi
+          done
+          iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
+
+          cat > "$APP/Contents/Info.plist" << 'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleName</key>
+            <string>WireGuard Rust Client</string>
+            <key>CFBundleDisplayName</key>
+            <string>WireGuard Rust Client</string>
+            <key>CFBundleIdentifier</key>
+            <string>local.rust.wg-client</string>
+            <key>CFBundleVersion</key>
+            <string>0.1.0</string>
+            <key>CFBundleShortVersionString</key>
+            <string>0.1.0</string>
+            <key>CFBundleExecutable</key>
+            <string>wg-client</string>
+            <key>CFBundleIconFile</key>
+            <string>AppIcon</string>
+            <key>CFBundlePackageType</key>
+            <string>APPL</string>
+            <key>NSHighResolutionCapable</key>
+            <true/>
+          </dict>
+          </plist>
+          PLIST
+
+          zip -r "${{ matrix.artifact }}.zip" "$APP"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.artifact }}.zip
+
+  build-linux:
+    name: Linux (x86_64)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libxkbcommon-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev \
+            libgtk-3-dev libayatana-appindicator3-dev libxdo-dev libgl1-mesa-dev
+      - name: Build release binary
+        run: cargo build --release
+      - name: Package tarball
+        run: |
+          mkdir -p pkg
+          cp target/release/wg-client pkg/
+          cp README.md pkg/
+          tar -czf wg-client-linux-x86_64.tar.gz -C pkg .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wg-client-linux-x86_64
+          path: wg-client-linux-x86_64.tar.gz
+
+  build-windows:
+    name: Windows (x86_64)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build release binary
+        run: cargo build --release
+      - name: Package zip
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path pkg | Out-Null
+          Copy-Item target/release/wg-client.exe pkg/
+          Copy-Item README.md pkg/
+          Compress-Archive -Path pkg/* -DestinationPath wg-client-windows-x86_64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wg-client-windows-x86_64
+          path: wg-client-windows-x86_64.zip
+
+  publish-release:
+    needs: [build-macos, build-linux, build-windows]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: artifacts/*
