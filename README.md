@@ -6,6 +6,8 @@
 
 A clean, lightweight desktop WireGuard client written in Rust (`eframe` + `egui` + `rfd` + `tray-icon`).
 
+![WireGuard Rust Client screenshot](assets/screenshot.png)
+
 ## Why This App?
 
 On macOS, the official WireGuard GUI is only distributed through the **Mac App Store**.  
