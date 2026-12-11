@@ -27,11 +27,11 @@ const TEXT_DIM: Color32 = Color32::from_rgb(106, 117, 138);
 
 const EMERALD: Color32 = Color32::from_rgb(34, 197, 94);
 const EMERALD_DARK: Color32 = Color32::from_rgb(20, 62, 38);
-const EMERALD_SOFT: Color32 = Color32::from_rgba_premultiplied(34, 197, 94, 34);
-const EMERALD_GLOW: Color32 = Color32::from_rgba_premultiplied(34, 197, 94, 58);
+const EMERALD_SOFT: Color32 = Color32::from_rgb(18, 52, 34);
+const EMERALD_GLOW: Color32 = Color32::from_rgba_premultiplied(9, 50, 24, 65);
 
 const BLUE: Color32 = Color32::from_rgb(59, 130, 246);
-const BLUE_SOFT: Color32 = Color32::from_rgba_premultiplied(59, 130, 246, 38);
+const BLUE_SOFT: Color32 = Color32::from_rgb(22, 42, 76);
 
 const CORAL: Color32 = Color32::from_rgb(239, 68, 68);
 const CORAL_HOVER: Color32 = Color32::from_rgb(220, 52, 52);
@@ -755,15 +755,15 @@ impl eframe::App for WgClientApp {
                                         if tunnel.active {
                                             pill_badge(
                                                 ui,
-                                                "●  CONNECTED",
+                                                "CONNECTED",
                                                 EMERALD,
                                                 EMERALD_SOFT,
-                                                EMERALD.linear_multiply(0.5),
+                                                EMERALD.linear_multiply(0.55),
                                             );
                                         } else {
                                             pill_badge(
                                                 ui,
-                                                "○  DISCONNECTED",
+                                                "DISCONNECTED",
                                                 TEXT_SECONDARY,
                                                 BG_CARD_ALT,
                                                 BORDER_STRONG,
