@@ -1,5 +1,9 @@
 # WireGuard Rust Client
 
+[![Release](https://img.shields.io/github/v/release/anyany09/wireguard-client?color=22c55e&label=release)](https://github.com/anyany09/wireguard-client/releases)
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+![Platforms](https://img.shields.io/badge/platforms-macOS%20%7C%20Linux%20%7C%20Windows-informational)
+
 A clean, lightweight desktop WireGuard client written in Rust (`eframe` + `egui` + `rfd` + `tray-icon`).
 
 ## Why This App?
@@ -65,3 +69,7 @@ Push a version tag to trigger automated GitHub Actions builds for macOS (`x86_64
 git tag v0.1.0
 git push origin v0.1.0
 ```
+
+## License
+
+Licensed under the [Apache License, Version 2.0](LICENSE).
